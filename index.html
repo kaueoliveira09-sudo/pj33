@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corrida de Digitação</title><style>
+:root{--bg:#111;--card:#1c1c1c;--acc:#0cf;--txt:#eee;--mudo:#999;--borda:#0cf;--ok:#3f8;--ruim:#f46;--fonte:"Segoe UI",Arial,sans-serif;--raio:12px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--fonte);min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-bottom:2px solid var(--borda)}
+h1{margin:0;font-size:1.25rem;color:var(--acc)}main{max-width:760px;margin:22px auto;padding:0 14px}
+.card{background:var(--card);border:2px solid var(--borda);border-radius:var(--raio);padding:20px;margin-bottom:14px}
+.oculto{display:none!important}
+input{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:2px solid #555;background:#0006;color:var(--txt);font-size:1rem;font-family:inherit}
+button{background:var(--acc);border:0;color:#000;font-weight:700;padding:11px 20px;border-radius:8px;cursor:pointer;font-size:1rem;font-family:inherit}
+button:hover{filter:brightness(1.15)}header button{padding:8px 14px;font-size:.85rem}
+.mudo{color:var(--mudo);font-size:.92rem}.erro{color:var(--ruim)}.destaque{color:var(--acc);font-size:1.1rem;min-height:1.4em}
+.lista{padding-left:20px}.lista li{padding:3px 0}.linha{display:flex;gap:10px}.linha>*{flex:1}
+.overlay{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay .card{max-width:540px;max-height:90vh;overflow:auto;margin:0}
+button.sec{background:#666;color:#fff}.linha h3{margin:4px 0}
+
+:root{--bg:#0d1117;--card:#161b22;--acc:#58d68d;--txt:#c9d1d9;--mudo:#7d8590;--borda:#30363d;--fonte:Consolas,"Courier New",monospace;--raio:6px}
+h1{font-size:1.1rem}.card{border-width:1px}.topo{display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px}#relogio{color:#f0b429}
+#texto{font-size:1.25rem;line-height:1.9;background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:16px;margin-bottom:8px;user-select:none}
+#texto span{color:#6e7681}#texto span.ok{color:#58d68d}#texto span.atual{background:#f0b429;color:#000}
+#texto.erro{animation:tremer .15s}@keyframes tremer{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.9rem}.bar b{width:110px;overflow:hidden;text-overflow:ellipsis}
+.trilho{flex:1;background:#0d1117;border:1px solid #30363d;height:14px;border-radius:7px;overflow:hidden}.trilho div{height:100%;background:#58d68d;transition:width .2s}
+table{width:100%;border-collapse:collapse;margin-bottom:12px}td,th{padding:6px;border-bottom:1px solid #30363d;text-align:left;font-size:.9rem}.ruim{color:#f46}</style></head><body>
+<header><h1>⌨️ Corrida de Digitação</h1><button id="btnAjuda">? Ajuda (F1)</button></header>
+<main>
+<section id="login" class="tela card"><h2>Login dos jogadores</h2>
+<p class="mudo">Jogo para 2 jogadores no mesmo aparelho, sem internet. Use um usuário novo para criar a conta ou um existente com a mesma senha. Os dados ficam só neste navegador.</p>
+<div class="linha"><div><h3>Jogador 1</h3><input id="u1" placeholder="Usuário" maxlength="16"><input id="s1" type="password" placeholder="Senha"></div>
+<div><h3>Jogador 2</h3><input id="u2" placeholder="Usuário" maxlength="16"><input id="s2" type="password" placeholder="Senha"></div></div>
+<button id="btnLogin">Entrar</button><p id="erroLogin" class="erro"></p></section>
+<section id="lobby" class="tela card oculto"><h2 id="dupla"></h2><p class="mudo">Objetivo: digite o texto antes do outro jogador, respeitando a precisão mínima de cada fase.</p>
+<button id="btnJogar">Iniciar partida</button> <button id="btnTrocar" class="sec">Trocar jogadores</button>
+<h3>🏆 Ranking (neste aparelho)</h3><ol id="ranking" class="lista"></ol></section>
+<section id="fase" class="tela card oculto"><h2 id="faseTit"></h2><p id="faseTxt" class="destaque"></p><p id="vezTxt" class="destaque"></p><button id="btnComecar">Começar</button></section>
+<section id="jogo" class="tela card oculto"><div class="topo"><span id="faseInfo"></span><span id="relogio"></span></div><div id="texto"></div>
+<input id="entrada" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Digite aqui..."><p id="status2" class="mudo"></p><div id="barras"></div></section>
+<section id="resFase" class="tela card oculto"><h2 id="resTit"></h2><table id="resTab"></table><h3>Placar geral</h3><ul id="resPlacar" class="lista"></ul><button id="btnProxFase">Continuar</button></section>
+<section id="final" class="tela card oculto"><h2>🏁 Resultado final</h2><p id="finalMsg" class="destaque"></p><ol id="rankFinal" class="lista"></ol>
+<button id="btnDeNovo">Jogar de novo</button> <button id="btnMenu" class="sec">Voltar ao menu</button></section>
+</main>
+<div id="ajuda" class="overlay oculto"><div class="card"><h2>Como jogar</h2><ul><li><b>Objetivo:</b> digitar o texto mais rápido que o rival, com a precisão mínima da fase.</li>
+<li><b>Mesmo aparelho:</b> como só há um teclado, os jogadores digitam o mesmo texto um de cada vez (Jogador 1 e depois Jogador 2). Vence quem tiver o melhor tempo dentro da meta.</li>
+<li><b>Como digitar:</b> só avança quando você acerta a letra da vez. Letra errada conta como erro e reduz a precisão. Os textos não têm acentos.</li>
+<li><b>Fases:</b> 3 textos crescentes, com limites de 45s, 70s e 100s e precisão mínima de 85%, 90% e 95%.</li>
+<li><b>Pontos:</b> quem termina na meta ganha 300 (1º) ou 200 (2º) mais a própria precisão. Quem não termina ganha pontos pelo progresso.</li></ul><p class="mudo">F1 abre e fecha esta ajuda em qualquer tela.</p><button id="btnFechar">Entendi</button></div></div>
+<script>
+const GAME='digita_off';
+
+const $=s=>document.querySelector(s);
+const mem={};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]??null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}};
+const J=(k,d)=>{try{return JSON.parse(LS.get(k))||d}catch(e){return d}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let users=J(GAME+'_u',{}),rank=J(GAME+'_r',{}),nomes=['',''],NE=['',''];
+const tela=id=>{document.querySelectorAll('.tela').forEach(t=>t.classList.add('oculto'));$('#'+id).classList.remove('oculto')};
+const abrirAjuda=()=>$('#ajuda').classList.remove('oculto');
+const fecharAjuda=()=>{$('#ajuda').classList.add('oculto');LS.set(GAME+'_tut','1')};
+const altAjuda=()=>$('#ajuda').classList.contains('oculto')?abrirAjuda():fecharAjuda();
+const hash=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
+const rnd=n=>Math.floor(Math.random()*n);
+function mostrarRanking(){const r=Object.entries(rank).sort((a,b)=>b[1]-a[1]).slice(0,10);$('#ranking').innerHTML=r.length?r.map(x=>`<li>${esc(x[0])}: ${x[1]} pts</li>`).join(''):'<li class="mudo">Ninguém pontuou ainda.</li>'}
+function login(){
+ const n=[$('#u1').value.trim(),$('#u2').value.trim()],s=[$('#s1').value,$('#s2').value],e=$('#erroLogin');
+ for(let i=0;i<2;i++)if(n[i].length<3||n[i].length>16||s[i].length<3){e.textContent=`Jogador ${i+1}: usuário de 3 a 16 caracteres e senha com 3 ou mais.`;return}
+ if(n[0].toLowerCase()===n[1].toLowerCase()){e.textContent='Os dois jogadores precisam ter usuários diferentes.';return}
+ for(let i=0;i<2;i++)if(users[n[i]]&&users[n[i]]!==hash(s[i])){e.textContent=`Jogador ${i+1}: senha incorreta para este usuário.`;return}
+ n.forEach((x,i)=>{if(!users[x])users[x]=hash(s[i])});LS.set(GAME+'_u',JSON.stringify(users));
+ nomes=n;NE=n.map(esc);e.textContent='';$('#dupla').innerHTML=`${NE[0]} (Jogador 1) x ${NE[1]} (Jogador 2)`;
+ mostrarRanking();tela('lobby');if(!LS.get(GAME+'_tut'))abrirAjuda();
+}
+function finalizar(ranking,msg){
+ ranking.forEach(j=>{rank[j.nome]=(rank[j.nome]||0)+j.pontos});LS.set(GAME+'_r',JSON.stringify(rank));
+ $('#finalMsg').textContent=msg||'';$('#rankFinal').innerHTML=ranking.map((j,i)=>`<li>${['🥇','🥈'][i]||''} ${esc(j.nome)}: ${j.pontos} pts</li>`).join('');mostrarRanking();tela('final');
+}
+$('#btnAjuda').onclick=altAjuda;$('#btnFechar').onclick=fecharAjuda;$('#btnLogin').onclick=login;
+$('#btnJogar').onclick=()=>iniciarJogo();$('#btnDeNovo').onclick=()=>iniciarJogo();
+$('#btnTrocar').onclick=()=>tela('login');$('#btnMenu').onclick=()=>{mostrarRanking();tela('lobby')};
+document.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();altAjuda()}if(e.key==='Enter'&&!$('#login').classList.contains('oculto'))login()});
+
+
+const FASES=[{lim:45,meta:85,tx:"A manutencao preventiva reduz paradas e aumenta a vida util das maquinas."},
+{lim:70,meta:90,tx:"Um bom projeto de engenharia comeca com requisitos claros, passa por testes rigorosos e termina com uma documentacao simples para quem vai operar o equipamento."},
+{lim:100,meta:95,tx:"Antes de aprovar qualquer investimento, a equipe compara o valor presente liquido com a taxa interna de retorno, avalia o risco de cada premissa e registra as decisoes para que o resultado possa ser auditado no futuro."}];
+let S={},ativo=false,texto='',spans=[],pos=0,erros=0,t0=0,tmr=null;
+function iniciarJogo(){S={f:0,pts:[0,0]};introFase()}
+function introFase(){S.res=[null,null];S.cur=0;vez()}
+function vez(){const f=FASES[S.f];$('#faseTit').textContent=`Fase ${S.f+1} de 3`;
+ $('#faseTxt').textContent=`Objetivo: terminar em até ${f.lim}s com precisão mínima de ${f.meta}% (${f.tx.length} caracteres).`;
+ $('#vezTxt').innerHTML=`Vez de <b>${NE[S.cur]}</b>. Clique em Começar quando estiver pronto.`;$('#btnComecar').classList.remove('oculto');tela('fase')}
+$('#btnComecar').onclick=()=>{$('#btnComecar').classList.add('oculto');let n=3;const v=$('#vezTxt');v.textContent='Largada em 3...';
+ const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);largar()}else v.textContent='Largada em '+n+'...'},1000)};
+function largar(){const f=FASES[S.f];texto=f.tx;pos=0;erros=0;ativo=true;t0=Date.now();
+ $('#texto').innerHTML=[...texto].map(c=>`<span>${c}</span>`).join('');spans=[...$('#texto').children];spans[0].className='atual';
+ $('#faseInfo').innerHTML=`Fase ${S.f+1}/3: ${NE[S.cur]}`;$('#status2').textContent='Valendo! Digite o texto acima.';$('#barras').innerHTML='';
+ tela('jogo');$('#entrada').value='';$('#entrada').focus();clearInterval(tmr);
+ tmr=setInterval(()=>{const r=Math.max(0,f.lim-(Date.now()-t0)/1000);$('#relogio').textContent='⏱ '+Math.ceil(r)+'s';if(r<=0)encerrar(false)},250)}
+function encerrar(fin){if(!ativo)return;ativo=false;clearInterval(tmr);
+ S.res[S.cur]={fin,t:Math.max((Date.now()-t0)/1000,texto.length/25),erros,pct:Math.floor(pos/texto.length*100)};
+ if(S.cur===0){S.cur=1;vez()}else resultado()}
+$('#entrada').addEventListener('input',e=>{const ch=(e.data||$('#entrada').value.slice(-1)||'')[0];$('#entrada').value='';if(!ativo||!ch)return;
+ if(ch===texto[pos]){spans[pos].className='ok';pos++;if(pos<texto.length)spans[pos].className='atual';else encerrar(true)}
+ else{erros++;$('#texto').classList.add('erro');setTimeout(()=>$('#texto').classList.remove('erro'),150);$('#status2').textContent='Erros: '+erros}});
+function resultado(){const f=FASES[S.f],L=f.tx.length;
+ const ln=[0,1].map(i=>{const r=S.res[i];if(r.fin){const pr=Math.round(100*L/(L+r.erros));return{fin:true,t:Math.round(r.t*10)/10,pr,ok:pr>=f.meta,pts:0}}return{fin:false,pts:Math.floor(r.pct/2)}});
+ [0,1].filter(i=>ln[i].ok).sort((a,b)=>ln[a].t-ln[b].t).forEach((i,p)=>{ln[i].pts=[300,200][p]+ln[i].pr});
+ ln.forEach((x,i)=>{S.pts[i]+=x.pts});
+ $('#resTit').textContent=`Resultado da fase ${S.f+1} (precisão mínima: ${f.meta}%)`;
+ $('#resTab').innerHTML='<tr><th>Jogador</th><th>Tempo</th><th>Precisão</th><th>Pontos</th></tr>'+ln.map((x,i)=>`<tr><td>${NE[i]}</td><td>${x.fin?x.t+'s':'não terminou'}</td><td class="${x.fin&&!x.ok?'ruim':''}">${x.fin?x.pr+'%'+(x.ok?'':' (abaixo da meta)'):'-'}</td><td>+${x.pts}</td></tr>`).join('');
+ $('#resPlacar').innerHTML=NE.map((n,i)=>`<li>${n}: ${S.pts[i]} pts</li>`).join('');$('#btnProxFase').textContent=S.f<2?'Próxima fase':'Ver resultado final';tela('resFase')}
+$('#btnProxFase').onclick=()=>{if(S.f<2){S.f++;introFase()}else{const o=[0,1].sort((a,b)=>S.pts[b]-S.pts[a]);
+ finalizar(o.map(i=>({nome:nomes[i],pontos:S.pts[i]})),S.pts[0]===S.pts[1]?'Empate!':'Campeão da digitação: '+nomes[o[0]])}};
+
+</script></body></html>
